@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CGPA Calculator</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to right, #f3f7f9, #e0f2f1);
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #003366;
+      font-size: 2rem;
+      margin-bottom: 25px;
+      letter-spacing: 0.5px;
+    }
+
+    .card {
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 15px;
+    }
+
+    label {
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #333;
+    }
+
+    input {
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+    }
+
+    input:focus {
+      border-color: #003366;
+      outline: none;
+      box-shadow: 0 0 5px rgba(0,51,102,0.2);
+    }
+
+    .subject-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .subject-row input {
+      padding: 5px;
+    }
+
+    .btn-group {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+
+    button {
+      flex: 1;
+      margin: 5px;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.3s;
+    }
+
+    .btn-calc {
+      background: #003366;
+      color: white;
+    }
+
+    .btn-calc:hover {
+      background: #004b8d;
+    }
+
+    .btn-add {
+      background: #009688;
+      color: white;
+    }
+
+    .btn-add:hover {
+      background: #00796b;
+    }
+
+    .btn-remove {
+      background: #e53935;
+      color: white;
+    }
+
+    .btn-remove:hover {
+      background: #c62828;
+    }
+
+    .btn-reset {
+      background: #ddd;
+      color: #333;
+    }
+
+    .btn-reset:hover {
+      background: #bbb;
+    }
+
+    .result-card {
+      margin-top: 30px;
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 12px;
+      border-left: 6px solid #003366;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .result-card h2 {
+      color: #003366;
+      margin-bottom: 15px;
+    }
+
+    .result-card p {
+      margin: 5px 0;
+      font-size: 1rem;
+    }
+
+    .grade-cell {
+      text-align: center;
+      font-weight: bold;
+    }
+
+    @media(max-width: 700px) {
+      .subject-row {
+        grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>CGPA Calculator</h1>
+    <div class="card">
+      <div class="form-group">
+        <label for="studentName">Student Name</label>
+        <input type="text" id="studentName" placeholder="Enter Name">
+      </div>
+      <div class="form-group">
+        <label for="regNo">Registration Number</label>
+        <input type="text" id="regNo" placeholder="Enter Reg No">
+      </div>
+
+      <h3>Subjects</h3>
+      <div id="subjectsContainer"></div>
+      <button class="btn-add" onclick="addSubject()">+ Add Subject</button>
+
+      <div class="btn-group">
+        <button class="btn-calc" onclick="calculateCGPA()">Calculate CGPA</button>
+        <button class="btn-reset" onclick="resetAll()">Reset</button>
+      </div>
+    </div>
+
+    <div id="resultCard" class="result-card" style="display:none;"></div>
+  </div>
+
+  <script>
+    const subjectsContainer = document.getElementById('subjectsContainer');
+    let subjectCount = 0;
+
+    function addSubject(name='', credits='', marks='', outOf='') {
+      subjectCount++;
+      const div = document.createElement('div');
+      div.className = 'subject-row';
+      div.id = `subject-${subjectCount}`;
+      div.innerHTML = `
+        <input type="text" placeholder="Subject Name" value="${name}" />
+        <input type="number" placeholder="Credits" min="1" value="${credits}" />
+        <input type="number" placeholder="Marks Obtained" min="0" value="${marks}" />
+        <input type="number" placeholder="Out Of" min="1" value="${outOf}" />
+        <button class="btn-remove" onclick="removeSubject(${subjectCount})">X</button>
+      `;
+      subjectsContainer.appendChild(div);
+    }
+
+    function removeSubject(id) {
+      const div = document.getElementById(`subject-${id}`);
+      if(div) div.remove();
+    }
+
+    function gradeFromPercent(percent) {
+      if(percent>=90) return {grade:'A+', points:10};
+      if(percent>=80) return {grade:'A', points:9};
+      if(percent>=70) return {grade:'B+', points:8};
+      if(percent>=60) return {grade:'B', points:7};
+      if(percent>=50) return {grade:'C', points:6};
+      if(percent>=40) return {grade:'D', points:5};
+      return {grade:'F', points:0};
+    }
+
+    function calculateCGPA() {
+      const studentName = document.getElementById('studentName').value.trim();
+      const regNo = document.getElementById('regNo').value.trim();
+      const subjectRows = Array.from(subjectsContainer.children);
+
+      if(!studentName || !regNo || subjectRows.length===0){
+        alert('Please enter student info and at least one subject.');
+        return;
+      }
+
+      let totalCredits = 0;
+      let totalPoints = 0;
+      let resultHTML = `<h2>CGPA Result</h2>`;
+      resultHTML += `<p><strong>Name:</strong> ${studentName}</p>`;
+      resultHTML += `<p><strong>Reg No:</strong> ${regNo}</p>`;
+      resultHTML += `<table border="1" style="width:100%; margin-top:10px; border-collapse:collapse;">
+        <tr style="background:#003366; color:white;">
+          <th>Subject</th>
+          <th>Credits</th>
+          <th>Marks Obtained</th>
+          <th>Out Of</th>
+          <th>Percentage</th>
+          <th>Grade</th>
+          <th>Points</th>
+        </tr>`;
+
+      subjectRows.forEach(row=>{
+        const inputs = row.querySelectorAll('input');
+        const name = inputs[0].value.trim();
+        const credits = parseFloat(inputs[1].value);
+        const marks = parseFloat(inputs[2].value);
+        const outOf = parseFloat(inputs[3].value);
+
+        if(!name || isNaN(credits) || isNaN(marks) || isNaN(outOf) || credits<=0 || outOf<=0 || marks<0 || marks>outOf){
+          alert('Please enter valid subject details.');
+          return;
+        }
+
+        const percent = (marks/outOf)*100;
+        const gradeData = gradeFromPercent(percent);
+        totalCredits += credits;
+        totalPoints += gradeData.points * credits;
+
+        resultHTML += `<tr>
+          <td>${name}</td>
+          <td>${credits}</td>
+          <td>${marks}</td>
+          <td>${outOf}</td>
+          <td>${percent.toFixed(2)}%</td>
+          <td class="grade-cell">${gradeData.grade}</td>
+          <td>${(gradeData.points*credits).toFixed(2)}</td>
+        </tr>`;
+      });
+
+      const cgpa = (totalPoints/totalCredits).toFixed(2);
+      resultHTML += `</table>`;
+      resultHTML += `<p class="total" style="margin-top:10px; font-size:1.2rem; font-weight:bold;">CGPA: ${cgpa}</p>`;
+
+      const resultCard = document.getElementById('resultCard');
+      resultCard.style.display = 'block';
+      resultCard.innerHTML = resultHTML;
+    }
+
+    function resetAll() {
+      document.getElementById('studentName').value='';
+      document.getElementById('regNo').value='';
+      subjectsContainer.innerHTML='';
+      subjectCount=0;
+      document.getElementById('resultCard').style.display='none';
+    }
+
+    // Initialize with 3 subjects by default
+    addSubject();
+    addSubject();
+    addSubject();
+  </script>
+</body>
+</html>
